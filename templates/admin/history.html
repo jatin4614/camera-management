@@ -1,0 +1,482 @@
+{% extends "base.html" %}
+
+{% block title %}Change History - Camera Management{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Change History</h1>
+    <div class="header-stats">
+        <span class="stat-pill approved">{{ approved_count }} Approved</span>
+        <span class="stat-pill rejected">{{ rejected_count }} Rejected</span>
+        <span class="stat-pill pending">{{ pending_count }} Pending</span>
+    </div>
+</div>
+
+<div class="filters">
+    <form method="GET" class="filter-form">
+        <div class="filter-group">
+            <label for="status">Status</label>
+            <select id="status" name="status">
+                <option value="">All Status</option>
+                <option value="approved" {% if request.args.get('status') == 'approved' %}selected{% endif %}>Approved</option>
+                <option value="rejected" {% if request.args.get('status') == 'rejected' %}selected{% endif %}>Rejected</option>
+                <option value="pending" {% if request.args.get('status') == 'pending' %}selected{% endif %}>Pending</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label for="bde">BDE</label>
+            <select id="bde" name="bde">
+                <option value="">All BDEs</option>
+                {% for bde in bdes %}
+                <option value="{{ bde }}" {% if request.args.get('bde') == bde %}selected{% endif %}>{{ bde }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="filter-group">
+            <label for="user">User</label>
+            <input type="text" id="user" name="user" value="{{ request.args.get('user', '') }}" placeholder="Username...">
+        </div>
+        <button type="submit" class="btn btn-secondary">Filter</button>
+        <a href="{{ url_for('admin_history') }}" class="btn btn-outline">Clear</a>
+    </form>
+</div>
+
+<div class="table-container">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Submitted By</th>
+                <th>Device IP</th>
+                <th>BDE</th>
+                <th>Changes</th>
+                <th>Submitted</th>
+                <th>Status</th>
+                <th>Reviewed By</th>
+                <th>Reviewed At</th>
+                <th>Details</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for change in changes %}
+            <tr class="status-row-{{ change.status }}">
+                <td class="id-cell">{{ change.id }}</td>
+                <td>{{ change.submitted_by }}</td>
+                <td class="ip-cell">
+                    {% if change.current_values.ip != change.requested_values.ip %}
+                        {{ change.current_values.ip }} → {{ change.requested_values.ip }}
+                    {% else %}
+                        {{ change.device_ip }}
+                    {% endif %}
+                </td>
+                <td>{{ change.bde }}</td>
+                <td class="changes-cell">
+                    {% set diff = get_diff(change) %}
+                    {% for item in diff if item.changed %}
+                    <span class="change-item">{{ item.field }}</span>
+                    {% endfor %}
+                </td>
+                <td>{{ change.submitted_at[:16].replace('T', ' ') }}</td>
+                <td>
+                    <span class="status-badge status-{{ change.status }}">{{ change.status|capitalize }}</span>
+                </td>
+                <td>{{ change.reviewed_by or '-' }}</td>
+                <td>{{ change.reviewed_at[:16].replace('T', ' ') if change.reviewed_at else '-' }}</td>
+                <td>
+                    <button class="btn btn-sm btn-outline" onclick="showDetails('{{ change.id }}')">View</button>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="10" class="no-data">No change history found</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Details Modal -->
+<div id="details-modal" class="modal" style="display: none;">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Change Details</h3>
+            <button class="close-modal" onclick="closeModal()">&times;</button>
+        </div>
+        <div class="modal-body" id="modal-body">
+            <!-- Content loaded dynamically -->
+        </div>
+    </div>
+</div>
+
+<!-- Store change data for modal -->
+<script>
+const changesData = {
+    {% for change in changes %}
+    "{{ change.id }}": {
+        id: "{{ change.id }}",
+        submitted_by: "{{ change.submitted_by }}",
+        submitted_at: "{{ change.submitted_at }}",
+        device_ip: "{{ change.device_ip }}",
+        bde: "{{ change.bde }}",
+        bn: "{{ change.bn }}",
+        status: "{{ change.status }}",
+        reviewed_by: "{{ change.reviewed_by or '' }}",
+        reviewed_at: "{{ change.reviewed_at or '' }}",
+        rejection_reason: "{{ change.rejection_reason or '' }}",
+        current_values: {{ change.current_values | tojson }},
+        requested_values: {{ change.requested_values | tojson }},
+        applied_values: {{ change.get('applied_values', {}) | tojson }}
+    },
+    {% endfor %}
+};
+
+function showDetails(id) {
+    const change = changesData[id];
+    if (!change) return;
+
+    let html = `
+        <div class="detail-section">
+            <h4>Request Information</h4>
+            <div class="detail-grid">
+                <div class="detail-item">
+                    <span class="detail-label">Request ID</span>
+                    <span class="detail-value">${change.id}</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Submitted By</span>
+                    <span class="detail-value">${change.submitted_by}</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Submitted At</span>
+                    <span class="detail-value">${change.submitted_at.replace('T', ' ').slice(0, 19)}</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Status</span>
+                    <span class="detail-value"><span class="status-badge status-${change.status}">${change.status.toUpperCase()}</span></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="detail-section">
+            <h4>Device Information</h4>
+            <div class="detail-grid">
+                <div class="detail-item">
+                    <span class="detail-label">BDE</span>
+                    <span class="detail-value">${change.bde}</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Battalion</span>
+                    <span class="detail-value">${change.bn}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="detail-section">
+            <h4>Changes Made</h4>
+            <table class="detail-table">
+                <thead>
+                    <tr>
+                        <th>Field</th>
+                        <th>Before</th>
+                        <th>After</th>
+                    </tr>
+                </thead>
+                <tbody>
+    `;
+
+    const fields = ['ip', 'loc', 'eqpt', 'http_port', 'https_port', 'rtsp_port', 'rtsp_port2'];
+    fields.forEach(field => {
+        const before = change.current_values[field] || '-';
+        const after = change.applied_values[field] || change.requested_values[field] || '-';
+        const changed = before !== after;
+        html += `
+            <tr class="${changed ? 'changed-row' : ''}">
+                <td><strong>${field.toUpperCase()}</strong></td>
+                <td>${before}</td>
+                <td>${changed ? '<span class="changed-value">' + after + '</span>' : after}</td>
+            </tr>
+        `;
+    });
+
+    html += `
+                </tbody>
+            </table>
+        </div>
+    `;
+
+    if (change.status === 'approved' && change.reviewed_by) {
+        html += `
+            <div class="detail-section approval-info">
+                <h4>Approval Information</h4>
+                <p><strong>Approved By:</strong> ${change.reviewed_by}</p>
+                <p><strong>Approved At:</strong> ${change.reviewed_at.replace('T', ' ').slice(0, 19)}</p>
+            </div>
+        `;
+    }
+
+    if (change.status === 'rejected' && change.rejection_reason) {
+        html += `
+            <div class="detail-section rejection-info">
+                <h4>Rejection Information</h4>
+                <p><strong>Rejected By:</strong> ${change.reviewed_by}</p>
+                <p><strong>Rejected At:</strong> ${change.reviewed_at.replace('T', ' ').slice(0, 19)}</p>
+                <p><strong>Reason:</strong> ${change.rejection_reason}</p>
+            </div>
+        `;
+    }
+
+    document.getElementById('modal-body').innerHTML = html;
+    document.getElementById('details-modal').style.display = 'flex';
+}
+
+function closeModal() {
+    document.getElementById('details-modal').style.display = 'none';
+}
+
+// Close modal on outside click
+document.getElementById('details-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+});
+
+// Close modal on Escape key
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') closeModal();
+});
+</script>
+
+<style>
+/* History Page Specific Styles */
+.header-stats {
+    display: flex;
+    gap: 0.75rem;
+}
+
+.stat-pill {
+    padding: 0.5rem 1rem;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.stat-pill.approved {
+    background: linear-gradient(135deg, #d1fae5, #a7f3d0);
+    color: #065f46;
+}
+
+.stat-pill.rejected {
+    background: linear-gradient(135deg, #fee2e2, #fecaca);
+    color: #991b1b;
+}
+
+.stat-pill.pending {
+    background: linear-gradient(135deg, #fef3c7, #fde68a);
+    color: #92400e;
+}
+
+.status-row-approved {
+    border-left: 4px solid #10b981;
+}
+
+.status-row-rejected {
+    border-left: 4px solid #ef4444;
+}
+
+.status-row-pending {
+    border-left: 4px solid #f59e0b;
+}
+
+/* Modal Styles */
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2000;
+    backdrop-filter: blur(4px);
+}
+
+.modal-content {
+    background: white;
+    border-radius: 16px;
+    width: 90%;
+    max-width: 700px;
+    max-height: 85vh;
+    overflow-y: auto;
+    box-shadow: 0 25px 50px rgba(0, 0, 0, 0.25);
+    animation: modalSlideIn 0.3s ease;
+}
+
+@keyframes modalSlideIn {
+    from {
+        opacity: 0;
+        transform: translateY(-20px) scale(0.95);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.5rem;
+    border-bottom: 1px solid #e2e8f0;
+    background: linear-gradient(135deg, #f8fafc, #f1f5f9);
+}
+
+.modal-header h3 {
+    margin: 0;
+    color: #1e293b;
+}
+
+.close-modal {
+    background: none;
+    border: none;
+    font-size: 1.75rem;
+    cursor: pointer;
+    color: #64748b;
+    line-height: 1;
+    padding: 0;
+    transition: color 0.2s;
+}
+
+.close-modal:hover {
+    color: #ef4444;
+}
+
+.modal-body {
+    padding: 1.5rem;
+}
+
+.detail-section {
+    margin-bottom: 1.5rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.detail-section:last-child {
+    border-bottom: none;
+    margin-bottom: 0;
+    padding-bottom: 0;
+}
+
+.detail-section h4 {
+    margin-bottom: 1rem;
+    color: #1e293b;
+    font-size: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.detail-section h4::before {
+    content: "";
+    width: 4px;
+    height: 16px;
+    background: #4f46e5;
+    border-radius: 2px;
+}
+
+.detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+}
+
+.detail-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.detail-label {
+    font-size: 0.8rem;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: 600;
+}
+
+.detail-value {
+    font-size: 1rem;
+    color: #1e293b;
+    font-weight: 500;
+}
+
+.detail-table {
+    width: 100%;
+    border-collapse: collapse;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid #e2e8f0;
+}
+
+.detail-table th,
+.detail-table td {
+    padding: 0.75rem 1rem;
+    text-align: left;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.detail-table th {
+    background: #f8fafc;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    color: #64748b;
+    font-weight: 600;
+}
+
+.detail-table .changed-row {
+    background: #fefce8;
+}
+
+.detail-table .changed-value {
+    color: #059669;
+    font-weight: 700;
+}
+
+.approval-info {
+    background: linear-gradient(135deg, #d1fae5, #ecfdf5);
+    padding: 1rem;
+    border-radius: 8px;
+    border: 1px solid #a7f3d0;
+}
+
+.approval-info h4::before {
+    background: #10b981;
+}
+
+.rejection-info {
+    background: linear-gradient(135deg, #fee2e2, #fef2f2);
+    padding: 1rem;
+    border-radius: 8px;
+    border: 1px solid #fecaca;
+}
+
+.rejection-info h4::before {
+    background: #ef4444;
+}
+
+@media (max-width: 768px) {
+    .header-stats {
+        flex-wrap: wrap;
+    }
+
+    .detail-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .modal-content {
+        width: 95%;
+        margin: 1rem;
+    }
+}
+</style>
+{% endblock %}

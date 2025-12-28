@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block title %}Review Change - Camera Management{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Review Change Request</h1>
+    <span class="id-badge">ID: {{ change.id }}</span>
+</div>
+
+<div class="review-info">
+    <div class="info-row">
+        <span class="label">Submitted By:</span>
+        <span class="value">{{ change.submitted_by }}</span>
+    </div>
+    <div class="info-row">
+        <span class="label">Submitted At:</span>
+        <span class="value">{{ change.submitted_at[:19].replace('T', ' ') }}</span>
+    </div>
+    <div class="info-row">
+        <span class="label">Device IP:</span>
+        <span class="value">{{ change.device_ip }}</span>
+    </div>
+    <div class="info-row">
+        <span class="label">BDE / Battalion:</span>
+        <span class="value">{{ change.bde }} / {{ change.bn }}</span>
+    </div>
+</div>
+
+<div class="diff-container">
+    <h3>Changes Comparison</h3>
+    <p class="hint">You can modify the requested values before approving to fix casing or formatting issues.</p>
+
+    <form method="POST" id="review-form">
+        <input type="hidden" name="action" id="form-action" value="">
+
+        <table class="diff-table">
+            <thead>
+                <tr>
+                    <th>Field</th>
+                    <th>Current Value</th>
+                    <th>Requested Value</th>
+                    <th>Final Value (Editable)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in diff %}
+                <tr class="{% if item.changed %}changed{% endif %}">
+                    <td class="field-name">{{ item.field }}</td>
+                    <td class="current-value">{{ item.current }}</td>
+                    <td class="requested-value {% if item.changed %}highlight{% endif %}">
+                        {{ item.requested }}
+                    </td>
+                    <td class="final-value">
+                        <input type="text" name="final_{{ item.field }}" value="{{ item.requested }}"
+                               class="{% if item.changed %}modified{% endif %}">
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div class="reject-section" id="reject-section" style="display: none;">
+            <div class="form-group">
+                <label for="rejection_reason">Rejection Reason (Required)</label>
+                <textarea id="rejection_reason" name="rejection_reason" rows="3"
+                          placeholder="Explain why this change request is being rejected..."></textarea>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <a href="{{ url_for('admin_pending') }}" class="btn btn-outline">Back to List</a>
+            <button type="button" class="btn btn-danger" onclick="showRejectSection()">Reject</button>
+            <button type="submit" class="btn btn-success" onclick="setAction('approve')">Approve</button>
+        </div>
+
+        <div class="reject-actions" id="reject-actions" style="display: none;">
+            <button type="button" class="btn btn-outline" onclick="hideRejectSection()">Cancel</button>
+            <button type="submit" class="btn btn-danger" onclick="setAction('reject')">Confirm Rejection</button>
+        </div>
+    </form>
+</div>
+
+<script>
+    function setAction(action) {
+        document.getElementById('form-action').value = action;
+    }
+
+    function showRejectSection() {
+        document.getElementById('reject-section').style.display = 'block';
+        document.getElementById('reject-actions').style.display = 'flex';
+        document.querySelector('.form-actions').style.display = 'none';
+    }
+
+    function hideRejectSection() {
+        document.getElementById('reject-section').style.display = 'none';
+        document.getElementById('reject-actions').style.display = 'none';
+        document.querySelector('.form-actions').style.display = 'flex';
+    }
+</script>
+{% endblock %}

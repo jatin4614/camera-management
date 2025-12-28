@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}My Requests - Camera Management{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>My Change Requests</h1>
+</div>
+
+<div class="tabs">
+    <a href="?status=all" class="tab {% if status == 'all' %}active{% endif %}">All</a>
+    <a href="?status=pending" class="tab {% if status == 'pending' %}active{% endif %}">Pending</a>
+    <a href="?status=approved" class="tab {% if status == 'approved' %}active{% endif %}">Approved</a>
+    <a href="?status=rejected" class="tab {% if status == 'rejected' %}active{% endif %}">Rejected</a>
+</div>
+
+<div class="table-container">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Device IP</th>
+                <th>BDE</th>
+                <th>Submitted</th>
+                <th>Status</th>
+                <th>Changes</th>
+                <th>Details</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for change in changes %}
+            <tr>
+                <td class="id-cell">{{ change.id }}</td>
+                <td class="ip-cell">{{ change.device_ip }}</td>
+                <td>{{ change.bde }}</td>
+                <td>{{ change.submitted_at[:16].replace('T', ' ') }}</td>
+                <td>
+                    <span class="status-badge status-{{ change.status }}">{{ change.status|capitalize }}</span>
+                </td>
+                <td class="changes-cell">
+                    {% set diff = get_diff(change) %}
+                    {% for item in diff if item.changed %}
+                    <span class="change-item">{{ item.field }}: {{ item.current }} &rarr; {{ item.requested }}</span>
+                    {% endfor %}
+                </td>
+                <td>
+                    {% if change.status == 'rejected' %}
+                    <span class="rejection-reason" title="{{ change.rejection_reason }}">
+                        Reason: {{ change.rejection_reason[:30] }}{% if change.rejection_reason|length > 30 %}...{% endif %}
+                    </span>
+                    {% elif change.status == 'approved' %}
+                    <span class="approved-by">By: {{ change.reviewed_by }}</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="7" class="no-data">No change requests found</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

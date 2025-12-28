@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Device - Camera Management{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>{% if current_user.is_admin %}Edit Device{% else %}Request Device Update{% endif %}</h1>
+</div>
+
+{% if not current_user.is_admin %}
+<div class="alert alert-info">
+    Changes require admin approval before taking effect. You will be notified once your request is reviewed.
+</div>
+{% endif %}
+
+<div class="form-container">
+    <form method="POST" class="device-form">
+        <div class="form-section">
+            <h3>Device Identification</h3>
+
+            <div class="form-group">
+                <label for="ip">IP Address</label>
+                <input type="text" id="ip" name="ip" value="{{ device.targets[0] }}" required
+                       pattern="^(\d{1,3}\.){3}\d{1,3}$" title="Enter valid IPv4 address">
+                <small>IPv4 format: xxx.xxx.xxx.xxx</small>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="bde">BDE</label>
+                    <input type="text" id="bde" value="{{ device.labels.bde }}" readonly disabled class="readonly-field">
+                    <small>Read-only</small>
+                </div>
+                <div class="form-group">
+                    <label for="bn">Battalion</label>
+                    <input type="text" id="bn" value="{{ device.labels.bn }}" readonly disabled class="readonly-field">
+                    <small>Read-only</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-section">
+            <h3>Device Details</h3>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="loc">Location</label>
+                    <input type="text" id="loc" name="loc" value="{{ device.labels.loc }}" required>
+                </div>
+                <div class="form-group">
+                    <label for="eqpt">Equipment</label>
+                    <input type="text" id="eqpt" name="eqpt" value="{{ device.labels.eqpt }}" required>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-section">
+            <h3>Port Configuration</h3>
+
+            <div class="form-row four-cols">
+                <div class="form-group">
+                    <label for="http_port">HTTP Port</label>
+                    <input type="number" id="http_port" name="http_port"
+                           value="{{ device.labels.http_port }}" min="1" max="65535" required>
+                </div>
+                <div class="form-group">
+                    <label for="https_port">HTTPS Port</label>
+                    <input type="number" id="https_port" name="https_port"
+                           value="{{ device.labels.https_port }}" min="1" max="65535" required>
+                </div>
+                <div class="form-group">
+                    <label for="rtsp_port">RTSP Port</label>
+                    <input type="number" id="rtsp_port" name="rtsp_port"
+                           value="{{ device.labels.rtsp_port }}" min="1" max="65535" required>
+                </div>
+                <div class="form-group">
+                    <label for="rtsp_port2">RTSP Alt Port</label>
+                    <input type="number" id="rtsp_port2" name="rtsp_port2"
+                           value="{{ device.labels.rtsp_port2 }}" min="1" max="65535" required>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <a href="{{ url_for('dashboard') }}" class="btn btn-outline">Cancel</a>
+            <button type="submit" class="btn btn-primary">
+                {% if current_user.is_admin %}Save Changes{% else %}Submit for Review{% endif %}
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,14 @@
+# Camera Management System - Dependencies
+# =========================================
+
+# Web Framework
+flask>=3.0.0
+
+# Password Hashing
+bcrypt>=4.1.0
+
+# HTTP Requests (for Prometheus reload)
+requests>=2.31.0
+
+# Production WSGI Server
+gunicorn>=21.2.0

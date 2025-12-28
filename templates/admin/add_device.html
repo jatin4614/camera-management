@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}Add Device - Camera Management{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Add New Device</h1>
+</div>
+
+<div class="alert alert-info">
+    As an admin, devices you add will be immediately saved to Prometheus targets.
+</div>
+
+<div class="form-container">
+    <form method="POST" class="device-form">
+        <div class="form-section">
+            <h3>Device Identification</h3>
+
+            <div class="form-group">
+                <label for="ip">IP Address *</label>
+                <input type="text" id="ip" name="ip" required
+                       pattern="^(\d{1,3}\.){3}\d{1,3}$" title="Enter valid IPv4 address"
+                       placeholder="e.g., 192.168.1.100">
+                <small>IPv4 format: xxx.xxx.xxx.xxx</small>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="bde">BDE *</label>
+                    <select id="bde" name="bde" required>
+                        <option value="">Select BDE</option>
+                        {% for bde in bdes %}
+                        <option value="{{ bde }}">{{ bde }}</option>
+                        {% endfor %}
+                        <option value="_new">+ Add New BDE</option>
+                    </select>
+                </div>
+                <div class="form-group" id="new-bde-group" style="display: none;">
+                    <label for="new_bde">New BDE Number</label>
+                    <input type="text" id="new_bde" name="new_bde" placeholder="e.g., 105">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="bn">Battalion *</label>
+                <input type="text" id="bn" name="bn" required placeholder="e.g., 104_IBSC">
+            </div>
+        </div>
+
+        <div class="form-section">
+            <h3>Device Details</h3>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="loc">Location *</label>
+                    <input type="text" id="loc" name="loc" required placeholder="e.g., Main Gate">
+                </div>
+                <div class="form-group">
+                    <label for="eqpt">Equipment *</label>
+                    <input type="text" id="eqpt" name="eqpt" required placeholder="e.g., NVR_16, TIIOE">
+                </div>
+            </div>
+        </div>
+
+        <div class="form-section">
+            <h3>Port Configuration</h3>
+
+            <div class="form-row four-cols">
+                <div class="form-group">
+                    <label for="http_port">HTTP Port</label>
+                    <input type="number" id="http_port" name="http_port" value="80"
+                           min="1" max="65535" required>
+                </div>
+                <div class="form-group">
+                    <label for="https_port">HTTPS Port</label>
+                    <input type="number" id="https_port" name="https_port" value="443"
+                           min="1" max="65535" required>
+                </div>
+                <div class="form-group">
+                    <label for="rtsp_port">RTSP Port</label>
+                    <input type="number" id="rtsp_port" name="rtsp_port" value="554"
+                           min="1" max="65535" required>
+                </div>
+                <div class="form-group">
+                    <label for="rtsp_port2">RTSP Alt Port</label>
+                    <input type="number" id="rtsp_port2" name="rtsp_port2" value="8554"
+                           min="1" max="65535" required>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <a href="{{ url_for('dashboard') }}" class="btn btn-outline">Cancel</a>
+            <button type="submit" class="btn btn-primary">Add Device</button>
+        </div>
+    </form>
+</div>
+
+<script>
+    document.getElementById('bde').addEventListener('change', function() {
+        var newBdeGroup = document.getElementById('new-bde-group');
+        if (this.value === '_new') {
+            newBdeGroup.style.display = 'block';
+            document.getElementById('new_bde').required = true;
+        } else {
+            newBdeGroup.style.display = 'none';
+            document.getElementById('new_bde').required = false;
+        }
+    });
+</script>
+{% endblock %}

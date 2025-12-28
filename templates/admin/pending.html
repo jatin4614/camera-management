@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}Pending Reviews - Camera Management{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Pending Change Requests</h1>
+    <span class="count-badge">{{ changes|length }} pending</span>
+</div>
+
+<div class="filters">
+    <form method="GET" class="filter-form">
+        <div class="filter-group">
+            <label for="bde">Filter by BDE</label>
+            <select id="bde" name="bde">
+                <option value="">All BDEs</option>
+                {% for bde in bdes %}
+                <option value="{{ bde }}" {% if request.args.get('bde') == bde %}selected{% endif %}>{{ bde }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="filter-group">
+            <label for="user">Filter by User</label>
+            <input type="text" id="user" name="user" value="{{ request.args.get('user', '') }}"
+                   placeholder="Username...">
+        </div>
+        <button type="submit" class="btn btn-secondary">Filter</button>
+        <a href="{{ url_for('admin_pending') }}" class="btn btn-outline">Clear</a>
+    </form>
+</div>
+
+<div class="table-container">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Submitted By</th>
+                <th>Device IP</th>
+                <th>BDE</th>
+                <th>Battalion</th>
+                <th>Submitted</th>
+                <th>Changes Summary</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for change in changes %}
+            <tr>
+                <td class="id-cell">{{ change.id }}</td>
+                <td>{{ change.submitted_by }}</td>
+                <td class="ip-cell">{{ change.device_ip }}</td>
+                <td>{{ change.bde }}</td>
+                <td>{{ change.bn }}</td>
+                <td>{{ change.submitted_at[:16].replace('T', ' ') }}</td>
+                <td class="changes-cell">
+                    {% set diff = get_diff(change) %}
+                    {% set changed_count = diff|selectattr('changed')|list|length %}
+                    {{ changed_count }} field(s) changed
+                </td>
+                <td class="actions-cell">
+                    <a href="{{ url_for('admin_review', change_id=change.id) }}" class="btn btn-sm btn-primary">Review</a>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="8" class="no-data">No pending change requests</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

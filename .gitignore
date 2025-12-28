@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+ENV/
+.venv/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Environment
+.env
+.env.local
+
+# Logs
+*.log
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Data files (contain sensitive info)
+# Uncomment if you don't want to track these
+# users.json
+# pending_changes.json
+
+# Prometheus target files (auto-generated)
+cameras-*.json
+
+# Temporary files
+*.tmp
+*.bak
